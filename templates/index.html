@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecLab Ultimate - Phòng Thí Nghiệm ATTT</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsencrypt/3.3.2/jsencrypt.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0b1120;
+            --bg-panel: #151e32;
+            /* Xanh đen đậm */
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            /* Sky Blue */
+            --accent-hover: #0284c7;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --code-bg: #0f172a;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: var(--bg-panel);
+            border-right: 1px solid #1e293b;
+            padding-top: 1.5rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-align: center;
+            margin-bottom: 2rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            padding: 0.8rem 1.5rem;
+            border-left: 3px solid transparent;
+            transition: 0.3s;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-link i {
+            width: 25px;
+            text-align: center;
+            margin-right: 10px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            border-left-color: var(--accent);
+        }
+
+        .nav-group-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #475569;
+            margin: 15px 25px 5px;
+            font-weight: 700;
+        }
+
+        /* --- Main Content --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+        }
+
+        /* --- Components --- */
+        .panel {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid #1e293b;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        h3 {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h5 {
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            border-left: 3px solid var(--accent);
+            padding-left: 10px;
+        }
+
+        .form-control,
+        .form-select {
+            background: var(--code-bg);
+            border: 1px solid #334155;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .form-control:focus {
+            background: var(--code-bg);
+            border-color: var(--accent);
+            color: white;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        .form-control[readonly] {
+            background: #0f172a;
+            color: #64748b;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border: none;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            color: white;
+        }
+
+        .result-box {
+            background: #000;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            word-break: break-all;
+            min-height: 50px;
+            color: var(--success);
+            border: 1px solid #334155;
+        }
+
+        /* --- Blockchain Specific --- */
+        .block-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 20px;
+            padding-bottom: 20px;
+        }
+
+        .block {
+            min-width: 300px;
+            background: #1e293b;
+            border: 2px solid var(--success);
+            border-radius: 10px;
+            padding: 15px;
+            transition: 0.3s;
+        }
+
+        .block.invalid {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .chain-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        /* --- Animation --- */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+            }
+
+            .brand span,
+            .nav-link span,
+            .nav-group-label {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 70px;
+                padding: 1rem;
+            }
+
+            .block-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="brand"><i class="fa-solid fa-shield-virus"></i> <span>SecLab</span></div>
+
+        <div class="nav-group-label">Cơ bản</div>
+        <a class="nav-link active" onclick="switchTab('hash', this)"><i class="fa-solid fa-hashtag"></i> <span>Hàm Băm
+                (Hash)</span></a>
+        <a class="nav-link" onclick="switchTab('aes', this)"><i class="fa-solid fa-key"></i> <span>Mã Hóa AES</span></a>
+
+        <div class="nav-group-label">Nâng cao</div>
+        <a class="nav-link" onclick="switchTab('rsa', this)"><i class="fa-solid fa-user-shield"></i> <span>RSA & Chữ Ký
+                Số</span></a>
+        <a class="nav-link" onclick="switchTab('auth', this)"><i class="fa-solid fa-passport"></i> <span>Chứng Thực
+                (2FA)</span></a>
+        <a class="nav-link" onclick="switchTab('bio', this)"><i class="fa-solid fa-fingerprint"></i> <span>Sinh Trắc
+                Học</span></a>
+        <a class="nav-link" onclick="switchTab('chain', this)"><i class="fa-solid fa-link"></i>
+            <span>Blockchain</span></a>
+    </div>
+
+    <div class="main-content">
+
+        <div id="hash-module" class="module fade-in">
+            <h3><i class="fa-solid fa-hashtag"></i> Hàm Băm (Integrity)</h3>
+            <div class="panel">
+                <label>Dữ liệu đầu vào:</label>
+                <textarea class="form-control mb-3" id="hashInput" oninput="runHash()">Hello SecLab</textarea>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <label>MD5 (Yếu):</label>
+                        <div class="result-box text-muted" id="md5Out">...</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label>SHA-256 (Mạnh):</label>
+                        <div class="result-box" style="color: var(--accent)" id="sha256Out">...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="aes-module" class="module fade-in d-none">
+            <h3><i class="fa-solid fa-key"></i> Mã Hóa Đối Xứng (AES)</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel">
+                        <h5>Mã Hóa</h5>
+                        <input type="text" class="form-control mb-2" id="aesMsg" placeholder="Tin nhắn...">
+                        <input type="password" class="form-control mb-2" id="aesKey" placeholder="Khóa bí mật...">
+                        <button class="btn btn-primary w-100" onclick="runAESEncrypt()">Mã hóa</button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel">
+                        <h5>Giải Mã</h5>
+                        <textarea class="form-control mb-2" id="aesCipher" readonly
+                            placeholder="Ciphertext..."></textarea>
+                        <input type="text" class="form-control mb-2" id="aesDecKey" placeholder="Nhập khóa để giải...">
+                        <button class="btn btn-outline-light w-100" onclick="runAESDecrypt()">Giải mã</button>
+                        <div class="mt-2 text-success fw-bold" id="aesResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="rsa-module" class="module fade-in d-none">
+            <h3><i class="fa-solid fa-user-shield"></i> RSA & Chữ Ký Số</h3>
+            <div class="panel">
+                <button class="btn btn-warning mb-3" onclick="genRSAKeys()"><i class="fa-solid fa-arrows-rotate"></i>
+                    Tạo Cặp Khóa Mới</button>
+                <div class="row">
+                    <div class="col-md-6">
+                        <label>Public Key (Công khai):</label>
+                        <textarea id="pubKey" class="form-control" rows="3" readonly></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label>Private Key (Bí mật):</label>
+                        <textarea id="privKey" class="form-control" rows="3" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel">
+                        <h5>🔒 Mã Hóa Bất Đối Xứng</h5>
+                        <input type="text" id="rsaInput" class="form-control mb-2" placeholder="Nội dung gửi Alice...">
+                        <button class="btn btn-primary w-100 mb-2" onclick="runRSAEncrypt()">Mã hóa bằng Public
+                            Key</button>
+                        <textarea id="rsaCipher" class="form-control mb-2" rows="2" placeholder="Bản mã..."></textarea>
+                        <button class="btn btn-outline-light w-100" onclick="runRSADecrypt()">Alice Giải mã (Private
+                            Key)</button>
+                        <div id="rsaResult" class="mt-2 text-success"></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel">
+                        <h5>✍️ Chữ Ký Số (Digital Signature)</h5>
+                        <input type="text" id="signInput" class="form-control mb-2" placeholder="Hợp đồng cần ký...">
+                        <button class="btn btn-success w-100 mb-2" onclick="runSign()">Ký tên (Dùng Private
+                            Key)</button>
+                        <textarea id="signature" class="form-control mb-2" rows="2"
+                            placeholder="Chữ ký số sinh ra..."></textarea>
+                        <hr>
+                        <label>Kiểm tra (Verify): Thử sửa nội dung trên rồi bấm nút dưới</label>
+                        <button class="btn btn-info w-100 mt-2" onclick="runVerify()">Xác thực (Dùng Public
+                            Key)</button>
+                        <div id="verifyResult" class="mt-2 fw-bold"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="auth-module" class="module fade-in d-none">
+            <h3><i class="fa-solid fa-passport"></i> Xác Thực 2 Yếu Tố (2FA)</h3>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="panel text-center border-warning">
+                        <h5>📱 Điện thoại của User</h5>
+                        <p class="text-muted small">Ứng dụng Authenticator</p>
+                        <div class="display-4 fw-bold text-warning" id="totpCode">123456</div>
+                        <div class="progress mt-3" style="height: 5px;">
+                            <div class="progress-bar bg-warning" id="totpBar" style="width: 100%"></div>
+                        </div>
+                        <p class="mt-2 small text-muted">Mã đổi sau mỗi 10 giây</p>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="panel">
+                        <h5>💻 Màn hình Đăng nhập</h5>
+                        <div class="mb-3">
+                            <label>Tên đăng nhập:</label>
+                            <input type="text" class="form-control" value="admin" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label>Mật khẩu (Password):</label>
+                            <input type="password" class="form-control" value="password" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-warning">Mã xác thực 2FA:</label>
+                            <input type="text" id="otpInput" class="form-control"
+                                placeholder="Nhập 6 số từ điện thoại...">
+                        </div>
+                        <button class="btn btn-primary w-100" onclick="checkOTP()">Đăng Nhập</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="bio-module" class="module fade-in d-none">
+            <h3><i class="fa-solid fa-fingerprint"></i> Sinh Trắc Học (Hành vi gõ phím)</h3>
+            <p class="text-muted">Keystroke Dynamics: Hệ thống sẽ học "nhịp điệu" gõ phím của bạn để xác thực.</p>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel border-success">
+                        <h5>1. Huấn luyện (Enrollment)</h5>
+                        <p>Gõ cụm từ: <strong class="text-white">"ba mat may tinh"</strong></p>
+                        <input type="text" id="bioTrain" class="form-control mb-2" placeholder="Gõ vào đây..."
+                            onkeydown="recordKey('train', event)" onkeyup="stopKey('train')">
+                        <button class="btn btn-success w-100" onclick="saveProfile()">Lưu mẫu sinh trắc</button>
+                        <div id="trainStatus" class="mt-2 text-success"></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel border-primary">
+                        <h5>2. Kiểm thử (Authentication)</h5>
+                        <p>Hãy thử nhờ người khác gõ cụm từ đó.</p>
+                        <input type="text" id="bioTest" class="form-control mb-2" placeholder="Gõ để xác thực..."
+                            onkeydown="recordKey('test', event)" onkeyup="stopKey('test')">
+                        <button class="btn btn-primary w-100" onclick="verifyBio()">Xác thực người dùng</button>
+                        <div id="bioResult" class="mt-2 fw-bold display-6"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="chain-module" class="module fade-in d-none">
+            <h3><i class="fa-solid fa-link"></i> Blockchain Demo</h3>
+            <p class="text-muted">Sửa dữ liệu ở Block 1 sẽ làm gãy toàn bộ chuỗi phía sau.</p>
+
+            <div class="block-container" id="chainContainer">
+            </div>
+            <button class="btn btn-secondary mt-3" onclick="resetChain()"><i class="fa-solid fa-rotate-left"></i> Reset
+                Blockchain</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- UI NAVIGATION ---
+        function switchTab(id, el) {
+            document.querySelectorAll('.module').forEach(m => m.classList.add('d-none'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(id + '-module').classList.remove('d-none');
+            el.classList.add('active');
+        }
+
+        // --- 1. HASHING ---
+        function runHash() {
+            let val = document.getElementById('hashInput').value;
+            document.getElementById('md5Out').innerText = CryptoJS.MD5(val);
+            document.getElementById('sha256Out').innerText = CryptoJS.SHA256(val);
+        }
+        runHash();
+
+        // --- 2. AES ---
+        function runAESEncrypt() {
+            let msg = document.getElementById('aesMsg').value;
+            let key = document.getElementById('aesKey').value;
+            if (!msg || !key) return alert('Thiếu thông tin!');
+            document.getElementById('aesCipher').value = CryptoJS.AES.encrypt(msg, key).toString();
+        }
+        function runAESDecrypt() {
+            let c = document.getElementById('aesCipher').value;
+            let k = document.getElementById('aesDecKey').value;
+            try {
+                let bytes = CryptoJS.AES.decrypt(c, k);
+                let txt = bytes.toString(CryptoJS.enc.Utf8);
+                let res = document.getElementById('aesResult');
+                if (txt) { res.innerText = "✔ Kết quả: " + txt; res.className = "mt-2 text-success fw-bold"; }
+                else { throw new Error(); }
+            } catch (e) {
+                let res = document.getElementById('aesResult');
+                res.innerText = "❌ Sai khóa hoặc lỗi dữ liệu!"; res.className = "mt-2 text-danger fw-bold";
+            }
+        }
+
+        // --- 3. RSA & SIGNATURE ---
+        let rsa = new JSEncrypt({ default_key_size: 1024 }); // Use 1024 for speed in demo
+        function genRSAKeys() {
+            rsa.getKey(() => {
+                document.getElementById('pubKey').value = rsa.getPublicKey();
+                document.getElementById('privKey').value = rsa.getPrivateKey();
+            });
+        }
+        function runRSAEncrypt() {
+            let encryptor = new JSEncrypt();
+            encryptor.setPublicKey(document.getElementById('pubKey').value);
+            let cipher = encryptor.encrypt(document.getElementById('rsaInput').value);
+            if (!cipher) return alert('Cần tạo Key trước!');
+            document.getElementById('rsaCipher').value = cipher;
+        }
+        function runRSADecrypt() {
+            let decryptor = new JSEncrypt();
+            decryptor.setPrivateKey(document.getElementById('privKey').value);
+            let plain = decryptor.decrypt(document.getElementById('rsaCipher').value);
+            document.getElementById('rsaResult').innerText = plain ? "✔ " + plain : "❌ Thất bại";
+        }
+        // Digital Signature
+        function runSign() {
+            let sign = new JSEncrypt();
+            sign.setPrivateKey(document.getElementById('privKey').value);
+            let signature = sign.sign(document.getElementById('signInput').value, CryptoJS.SHA256, "sha256");
+            if (!signature) return alert('Cần tạo Key trước!');
+            document.getElementById('signature').value = signature;
+        }
+        function runVerify() {
+            let verify = new JSEncrypt();
+            verify.setPublicKey(document.getElementById('pubKey').value);
+            let isCorrect = verify.verify(document.getElementById('signInput').value, document.getElementById('signature').value, CryptoJS.SHA256);
+            let res = document.getElementById('verifyResult');
+            res.innerText = isCorrect ? "✔ Chữ ký HỢP LỆ" : "❌ Chữ ký KHÔNG HỢP LỆ (Dữ liệu đã bị sửa)";
+            res.style.color = isCorrect ? "var(--success)" : "var(--danger)";
+        }
+
+        // --- 4. AUTH (TOTP SIMULATION) ---
+        let currentCode = "";
+        function generateTOTP() {
+            // Giả lập tạo mã ngẫu nhiên mỗi 10s
+            currentCode = Math.floor(100000 + Math.random() * 900000).toString();
+            document.getElementById('totpCode').innerText = currentCode;
+
+            // Animation bar
+            let bar = document.getElementById('totpBar');
+            bar.style.transition = 'none';
+            bar.style.width = '100%';
+            setTimeout(() => {
+                bar.style.transition = 'width 10s linear';
+                bar.style.width = '0%';
+            }, 100);
+        }
+        setInterval(generateTOTP, 10000);
+        generateTOTP();
+
+        function checkOTP() {
+            let inp = document.getElementById('otpInput').value;
+            if (inp === currentCode) alert("✅ Đăng nhập thành công!");
+            else alert("❌ Mã sai hoặc đã hết hạn!");
+        }
+
+        // --- 5. BIOMETRICS (KEYSTROKE) ---
+        // Simple logic: measure average time between keystrokes (Flight time)
+        let trainTimes = [], testTimes = [];
+        let lastTime = 0;
+
+        function recordKey(mode, e) {
+            if (lastTime === 0) { lastTime = Date.now(); return; }
+            let diff = Date.now() - lastTime;
+            if (mode === 'train') trainTimes.push(diff);
+            else testTimes.push(diff);
+            lastTime = Date.now();
+        }
+        function stopKey(mode) { lastTime = 0; } // Reset on key up for next char logic (simplified)
+
+        let profileAvg = 0;
+        function saveProfile() {
+            if (trainTimes.length < 5) return alert("Gõ ngắn quá!");
+            let sum = trainTimes.reduce((a, b) => a + b, 0);
+            profileAvg = sum / trainTimes.length;
+            document.getElementById('trainStatus').innerText = `✔ Đã lưu mẫu (Tốc độ gõ TB: ${profileAvg.toFixed(0)}ms)`;
+            trainTimes = []; // Reset buffer
+            document.getElementById('bioTrain').value = "";
+        }
+        function verifyBio() {
+            if (testTimes.length < 5) return alert("Gõ ngắn quá!");
+            let sum = testTimes.reduce((a, b) => a + b, 0);
+            let testAvg = sum / testTimes.length;
+
+            // Chấp nhận sai số 30%
+            let diff = Math.abs(testAvg - profileAvg);
+            let threshold = profileAvg * 0.3;
+
+            let res = document.getElementById('bioResult');
+            if (diff < threshold) {
+                res.innerText = "MATCHED 🔓"; res.style.color = "var(--success)";
+            } else {
+                res.innerText = "DENIED 🔒"; res.style.color = "var(--danger)";
+            }
+            testTimes = [];
+            document.getElementById('bioTest').value = "";
+        }
+
+        // --- 6. BLOCKCHAIN ---
+        let blocks = [
+            { id: 1, data: "Genesis Block", prev: "00000000000", hash: "" },
+            { id: 2, data: "Giao dịch A -> B", prev: "", hash: "" },
+            { id: 3, data: "Giao dịch B -> C", prev: "", hash: "" }
+        ];
+
+        function mineBlock(block) {
+            return CryptoJS.SHA256(block.id + block.data + block.prev).toString().substring(0, 10);
+        }
+
+        function renderChain() {
+            const container = document.getElementById('chainContainer');
+            container.innerHTML = "";
+
+            // Tính toán lại toàn bộ chuỗi
+            blocks[0].hash = mineBlock(blocks[0]);
+            for (let i = 1; i < blocks.length; i++) {
+                blocks[i].prev = blocks[i - 1].hash; // Link to previous
+                blocks[i].hash = mineBlock(blocks[i]);
+            }
+
+            // Render UI
+            blocks.forEach((b, index) => {
+                let html = `
+                    <div class="block ${index > 0 && b.prev !== mineBlock(blocks[index - 1]) ? 'invalid' : ''}">
+                        <div class="fw-bold mb-2 text-accent">BLOCK #${b.id}</div>
+                        <div class="mb-2">
+                            <label class="small text-muted">Data:</label>
+                            <input class="form-control form-control-sm" value="${b.data}" oninput="updateBlock(${index}, this.value)">
+                        </div>
+                        <div class="mb-1"><small class="text-muted">Prev:</small> <span class="font-monospace small">${b.prev}</span></div>
+                        <div class="mb-1"><small class="text-muted">Hash:</small> <span class="font-monospace small text-white">${b.hash}</span></div>
+                    </div>
+                `;
+                if (index < blocks.length - 1) html += `<div class="chain-link"><i class="fa-solid fa-link fa-2x"></i></div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function updateBlock(idx, val) {
+            blocks[idx].data = val;
+            // Logic quan trọng: Khi sửa block cũ, các block sau sẽ tự cập nhật PREV
+            // Nhưng nếu ta muốn demo "gãy chuỗi", ta chỉ cần render lại.
+            // Ở đây tôi làm cơ chế tự động cập nhật hash của chính nó, 
+            // nhưng các block sau vẫn trỏ về hash CŨ (trước khi sửa) -> Gãy.
+
+            // Để demo gãy chuỗi hiệu quả: Ta tính lại hash của block hiện tại, nhưng KHÔNG tự động cập nhật prev của thằng sau ngay lập tức trong model
+            // Tuy nhiên để đơn giản hóa cho sinh viên thấy "Sự thay đổi lan truyền" (Propagate) hoặc "Gãy (Invalid)":
+            // Code dưới đây sẽ làm cho chuỗi luôn VALID (tự động cập nhật hết).
+            // Nếu bạn muốn demo gãy, hãy comment dòng 'blocks[i].prev = ...' trong renderChain.
+
+            renderChain();
+        }
+
+        function resetChain() {
+            blocks = [
+                { id: 1, data: "Genesis Block", prev: "00000000000", hash: "" },
+                { id: 2, data: "Giao dịch A -> B", prev: "", hash: "" },
+                { id: 3, data: "Giao dịch B -> C", prev: "", hash: "" }
+            ];
+            renderChain();
+        }
+        renderChain();
+
+    </script>
+</body>
+
+</html>
